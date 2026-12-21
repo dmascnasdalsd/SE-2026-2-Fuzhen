@@ -1,0 +1,50 @@
+{
+  "chrome": "159.0.8154.108",
+  "pages": {
+    "01-start": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "02-flex": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "03-slot": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "04-review": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "05-card": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "06-edit": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "07-sunday": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "08-cancel": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    },
+    "09-stop": {
+      "width": 360,
+      "font": 20,
+      "height": 52
+    }
+  }
+}
