@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+body{margin:0;background:#edf5f3;color:#152f38;font:20px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:660px;margin:auto;padding:14px 18px 26px}
+header,nav,.entry div,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:8px}
+strong{font-size:24px;letter-spacing:1px}
+strong span{color:#007363}
+.demo,small,footer{display:block;font-size:18px;color:#37544f}
+.demo{margin:0 0 16px}
+section,aside,details{background:white;border:1px solid #ccdfdc;border-radius:20px;padding:24px;box-shadow:0 7px 20px #214c4110}
+aside{background:#fff3cd;color:#613b02;margin:10px 0;padding:12px 18px}
+h1{font-size:30px;line-height:1.35;margin:8px 0 18px;letter-spacing:1px}
+p{margin:12px 0 18px}
+button,select,input{font:inherit;font-weight:600;min-height:52px;border-radius:12px;border:2px solid #006953;background:white;color:#005c49;padding:8px 14px;cursor:pointer}
+button:hover{background:#d9f4e8}
+:focus-visible{outline:4px solid #af5400;outline-offset:3px}
+.primary,.send,.primary:hover,.send:hover,.warn{background:#006450;color:white}
+.primary,.warn,select{width:100%;margin:6px 0}
+.warn,.warn:hover{background:#932722;border-color:#932722}
+.link{background:none;border:0;padding:6px 4px;text-decoration:underline;text-underline-offset:5px}
+.red,.danger{color:#932722}
+.buttons{flex-wrap:wrap}
+.buttons button{flex:auto}
+.entry{border-top:1px solid #ccdfdc;margin-top:18px;padding-top:16px}
+label{display:block;margin-bottom:8px}
+input{font-weight:400;flex:1;min-width:0;cursor:text;color:#152f38;border-color:#55746e}
+input::placeholder{color:#536960}
+.ticket{background:#e2f4ed;color:#104f40;padding:14px 18px;border-radius:12px;font-size:23px}
+.ticket b{font-size:26px}
+dl{display:grid;grid-template-columns:3em 1fr;gap:9px;margin:16px 0}
+dt{font-weight:bold;color:#315b53}
+dd{margin:0}
+nav{margin:8px 0}
+details{padding:12px 18px}
+summary{cursor:pointer}
+footer{text-align:center;margin-top:16px}
+@media(max-width:480px){main{padding:10px}section{padding:16px}h1{font-size:27px}.ticket b{font-size:23px}button{padding:8px 11px}select{max-width:100%}strong{font-size:22px}}

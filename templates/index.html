@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复诊小帮手 · 模拟办理</title><link rel="stylesheet" href="/static/style.css">
+</head><body>
+{% macro btn(label, value, cls='') -%}
+<button class="{{cls}}" name="action" value="{{value}}">{{label}}</button>
+{%- endmacro %}
+{% set stage=s.stage %}
+<main><form method="post" action="/">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="rev" value="{{rev}}">
+{% if stage in ['start','ask','slot','review'] %}<button hidden name="action" value="say">发送文字</button>{% endif %}<header><strong><span>✚</span> 复诊小帮手</strong>{{btn('人工帮助','help','link')}}</header>
+<div class="demo">教学模拟 · 不会真实挂号或发送短信</div>
+{% if s.help %}<aside>请让身边的家人协助，或联系医院服务台。这里没有接通真人。{{btn('知道了','dismiss','link')}}</aside>{% endif %}
+{% if s.note %}<aside role="status">{{s.note}}</aside>{% endif %}
+<section>
+{% if stage=='urgent' %}
+<h1>请先求助</h1><p class="danger">{{stop}}</p><p>原有预约未改变。</p>
+{{btn('已获得帮助，返回首页','restart')}}
+{% elif stage=='start' %}
+<small>第一步　说说您的打算</small>
+<h1>想哪天去复诊？</h1>
+<p>可以只说一句。缺少的信息，我会逐项问您。</p>
+{{btn('我要复诊','say|我要复诊','primary')}}
+{% elif stage=='ask' %}
+<small>填写复诊信息　{{s.fields|length}} / 8 项已填</small>
+<h1>{{qs[s.key][0]}}</h1>
+{% if s.key=='day' %}<p>可选未来 60 天。也可以写“下周三”或具体日期。</p>{% endif %}
+{% if s.key=='remind' %}<p>提醒只保存在这里，不会在手机上响铃。</p>{% endif %}
+<div class="buttons">{% for v in qs[s.key][1] %}{{btn(v,'say|'+v)}}{% endfor %}</div>
+{% elif stage=='slot' %}
+<small>已查询号源和个人日程</small>
+<h1>请选择复诊时间</h1>
+<p>{{s.fields.hospital}} · {{s.fields.dept}}<br>{{s.fields.day}}</p>
+<div class="buttons">{% for v in s.choices %}{{btn(v,'pick|'+v)}}{% endfor %}</div>
+<p>选好时间后，还要核对再确认。</p>
+{% elif stage=='edit' %}
+<h1>您想修改哪一项？</h1>
+<label for="which">选择要改的内容</label>
+<select id="which" name="text">{% for k in qs %}<option value="{{k}}">{{qs[k][0]}} {{s.fields.get(k,'')}}</option>{% endfor %}</select>
+{{btn('修改这一项','change','primary')}}
+{% elif stage in ['review','card','cancel'] %}
+{% set p=s.plan if stage=='review' else s.active %}
+{% if stage=='review' %}<small>最后一步　确认前不会提交</small><h1>{{'核对新安排' if s.active else '核对复诊计划'}}</h1>
+{% elif stage=='card' %}<h1>我的复诊卡</h1>
+{% else %}<h1>要取消这次预约吗？</h1>{% endif %}
+<div class="ticket"><b>{{p.day}}　{{p.hour}}</b><br>{{p.hospital}} · {{p.dept}}</div>
+<dl>
+<dt>材料</dt><dd>{{p['items']}}</dd>
+<dt>出行</dt><dd>从家出发 · {{p.traffic}} · 建议 {{p.leave}} 出发</dd>
+<dt>陪同</dt><dd>{{'需要家人陪同' if p.company=='是' else '无需陪同'}}</dd>
+<dt>提醒</dt><dd>{{p.alerts|join('；') or '不设置'}}</dd>
+<dt>通知</dt><dd>{% if p.family=='不通知' %}不通知{% elif stage=='review' %}将告知{{p.family}}时间、地点和陪同需求{% else %}已通知{{p.family}}（模拟）{% endif %}</dd>
+</dl>
+{% if stage=='review' %}
+{% if s.active %}<p>确认后替换原预约和提醒。原预约为 {{s.active.day}} {{s.active.hour}} {{s.active.hospital}}{{s.active.dept}}。</p>
+{% if s.active.family not in [p.family,'不通知'] %}<p>将另行通知{{s.active.family}}原安排已取消。</p>{% endif %}{% endif %}
+<p>确认后{{'改约' if s.active else '预约'}}，按上方选择设置提醒和通知。</p>
+{{btn('确认修改并办理' if s.active else '确认预约并办理','confirm','primary')}}
+{% elif stage=='cancel' %}
+<p>确认后移除预约及提醒。{% if p.family!='不通知' %}将告诉{{p.family}}原安排已取消。{% endif %}</p>
+{{btn('确认取消预约','confirm','warn')}}
+{% else %}
+{{btn('修改安排','edit','primary')}}
+{% endif %}
+{% endif %}
+{% if stage in ['ask','slot','review'] %}
+{{btn('修改信息','edit','link')}}
+{% endif %}
+{% if stage in ['start','ask','slot','review'] %}
+<div class="entry"><label for="words">{{'也可以输入您的需求' if stage=='start' else '也可以打字告诉我'}}</label>
+<div><input name="text" id="words" maxlength="180" placeholder="例如，下周三去市一医院复诊"><button class="send" name="action" value="say">发送</button></div></div>
+{% endif %}
+</section>
+<nav>
+{% if stage not in ['start','card','urgent'] %}{{btn('保留预约' if stage=='cancel' else '返回上一步','back','link')}}{% endif %}
+{% if stage not in ['start','urgent','cancel'] %}{{btn('取消预约' if stage=='card' else '放弃修改' if s.active else '取消办理','cancel','link red')}}{% endif %}
+</nav>
+{% if s.inbox and stage in ['card','start'] %}<details><summary>家属收件箱（模拟 · {{s.inbox|length}}）</summary>
+{% for m in s.inbox|reverse %}<p>{{m.to}}收到：{{m.body}}</p>{% endfor %}</details>{% endif %}
+<footer>请使用虚构信息。诊疗问题请咨询医生。</footer>
+</form></main></body></html>
