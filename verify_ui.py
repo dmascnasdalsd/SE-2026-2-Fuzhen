@@ -24,12 +24,18 @@ def exercise(base):
             page.wait_for_load_state('networkidle')
             page.screenshot(path=out/(name+'.png'), full_page=True)
             page.set_viewport_size({'width': 360, 'height': 740})
-            audit[name] = page.evaluate("""() => ({
-                width:document.documentElement.scrollWidth,
-                font:parseFloat(getComputedStyle(document.body).fontSize),
-                height:Math.min(...Array.from(document.querySelectorAll('button'))
-                 .filter(b=>b.offsetHeight).map(b=>b.offsetHeight))
-            })""")
+            audit[name] = page.evaluate("""() => {
+                const textEls = Array.from(document.querySelectorAll('body,p,small,.demo,footer,button,input,label,dt,dd,aside,summary'))
+                  .filter(el => el.offsetHeight > 0 && el.innerText && el.innerText.trim());
+                const fonts = textEls.map(el => parseFloat(getComputedStyle(el).fontSize));
+                return {
+                    width: document.documentElement.scrollWidth,
+                    font: parseFloat(getComputedStyle(document.body).fontSize),
+                    minFont: Math.min(...fonts),
+                    height: Math.min(...Array.from(document.querySelectorAll('button'))
+                     .filter(b => b.offsetHeight).map(b => b.offsetHeight))
+                };
+            }""")
             page.set_viewport_size({'width': 580, 'height': 550})
 
         def click(label):
@@ -67,7 +73,7 @@ def exercise(base):
         assert '120' in page.locator('section').inner_text()
         result = dict(chrome=browser.version, pages=audit)
         print(result)
-        assert all(v['width']<=360 and v['font']>=20 and v['height']>=48 for v in audit.values())
+        assert all(v['width']<=360 and v['font']>=20 and v['minFont']>=20 and v['height']>=48 for v in audit.values())
         Path('instance/ui.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
         browser.close()
 

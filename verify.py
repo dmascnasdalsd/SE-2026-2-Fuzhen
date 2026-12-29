@@ -11,6 +11,7 @@ from agent import QUESTIONS
 from app import create_app
 
 WED = (date.today() + timedelta(days=9-date.today().weekday())).isoformat()
+NEXT2_WED = (date.fromisoformat(WED) + timedelta(days=7)).isoformat()
 SUN = (date.fromisoformat(WED) + timedelta(days=4)).isoformat()
 SAMPLE = '下周三去市一医院内科复诊，能改天，需要陪同，出发提醒我，通知女儿，坐公交'
 LOG = {}
@@ -114,6 +115,24 @@ def run(folder):
           not s['active']['alerts'] and not s['inbox'] and s['active']['company']=='否')
     s = c.post('help')
     check('TC-16','可见医院服务台提示，复诊卡保留',s['help'] and '医院服务台' in c.html and s['active'])
+    e = Visit(app, path)
+    s = e.say(SAMPLE.replace('通知女儿', '不用通知女儿，通知儿子'))
+    check('TC-17', f"识别通知对象={s['fields']['family']}，可选 {s['choices']}",
+          s['fields'].get('family') == '儿子' and s['choices'] == ['14:30'])
+    f = Visit(app, path)
+    s = f.say('我头晕得厉害，站不住，帮我约下周三复诊')
+    check('TC-18', f"页面状态 {s['stage']}，提示 120，未继续追问",
+          s['stage'] == 'urgent' and '120' in f.html and not s['fields'])
+    g = Visit(app, path)
+    s = g.say(SAMPLE.replace('下周三', SUN).replace('能改天', '不改天'))
+    has_btn = '去改日期' in g.html
+    s2 = g.post('change_day')
+    check('TC-19', f"无号页提供去改日期={has_btn}，点击后回到日期追问({s2['key']})",
+          s['stage'] == 'slot' and not s['choices'] and has_btn and s2['stage'] == 'ask' and s2['key'] == 'day')
+    h = Visit(app, path)
+    s = h.say('下下周三去市一医院内科复诊')
+    check('TC-20', f"下下周三解析为 {s['fields'].get('day')}，比下周三晚 7 天",
+          s['fields'].get('day') == NEXT2_WED)
     d = Visit(app, path)
     codes = [d.web.post('/', data=c.data('cancel')).status_code,
              c.web.post('/', data={'action':'cancel'}).status_code]
@@ -127,7 +146,9 @@ def run(folder):
         samples.append((perf_counter()-begin)*1000)
     check('NFT-02', '50 次，平均 %.2f ms，P95 %.2f ms，最大 %.2f ms' %
           (sum(samples)/50,sorted(samples)[47],max(samples)), max(samples)<200)
-    result = dict(date=date.today().isoformat(), wed=WED, sun=SUN, sample=SAMPLE, results=LOG,
+    result = dict(date=date.today().isoformat(), wed=WED, next2_wed=NEXT2_WED, sun=SUN,
+                  backup_day=(date.fromisoformat(SUN) - timedelta(days=1)).isoformat(),
+                  sample=SAMPLE, results=LOG,
                   milliseconds=[round(v,4) for v in samples])
     return result
 
