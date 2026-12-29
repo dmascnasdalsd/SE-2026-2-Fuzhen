@@ -30,10 +30,17 @@
 <div class="buttons">{% for v in qs[s.key][1] %}{{btn(v,'say|'+v)}}{% endfor %}</div>
 {% elif stage=='slot' %}
 <small>已查询号源和个人日程</small>
+{% if s.choices %}
 <h1>请选择复诊时间</h1>
 <p>{{s.fields.hospital}} · {{s.fields.dept}}<br>{{s.fields.day}}</p>
 <div class="buttons">{% for v in s.choices %}{{btn(v,'pick|'+v)}}{% endfor %}</div>
 <p>选好时间后，还要核对再确认。</p>
+{% else %}
+<h1>当天暂无可选时间</h1>
+<p>{{s.fields.hospital}} · {{s.fields.dept}}<br>{{s.fields.day}}</p>
+<p>您可以直接改选其他日期，或修改其他条件。</p>
+{{btn('去改日期','change_day','primary')}}
+{% endif %}
 {% elif stage=='edit' %}
 <h1>您想修改哪一项？</h1>
 <label for="which">选择要改的内容</label>
