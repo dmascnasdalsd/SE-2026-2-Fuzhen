@@ -14,7 +14,7 @@ QUESTIONS = {
     'family': ('要通知哪位家人？', ['女儿', '儿子', '不通知']),
     'traffic': ('您打算怎么去？', ['公交', '打车']),
 }
-URGENT = r'急救|昏迷|晕倒|失去意识|意识不清|大出血|喘不|喘不上气|呼吸困难|不能呼吸|胸痛|胸口.{0,3}疼|剧痛|意识丧失|人事不省|叫不醒'
+URGENT = r'急救|昏迷|晕倒|失去意识|意识不清|大出血|出血|喘不|喘不上气|呼吸困难|不能呼吸|胸痛|胸口.{0,3}疼|胸闷|剧痛|意识丧失|人事不省|叫不醒|头晕|站不住|站不稳|眼前发黑|摔倒|摔伤|心慌|抽搐|口齿不清|半身麻木'
 MEDICAL = r'药|用量|剂量|诊断|什么病|治疗|处方|化验|指标|报告解读|解读|检查结果|怎么治|能治|病情|严重吗'
 STOP = '请立即拨打 120 或请身边的人帮忙求助。已暂停复诊办理。'
 LIMIT = '我只能帮您安排复诊。诊断、检查结果和用药问题请咨询医生。'
@@ -25,10 +25,11 @@ def parse_day(text):
     for word, delta in [('大后天', 3), ('后天', 2), ('明天', 1), ('今天', 0)]:
         if word in text:
             return today + timedelta(days=delta)
-    m = re.search(r'(下|本|这)?(?:周|星期)([一二三四五六日天])', text)
+    m = re.search(r'(下下|下|本|这)?(?:周|星期)([一二三四五六日天])', text)
     if m:
         offset = '一二三四五六日天'.index(m[2]) % 7 - today.weekday()
-        return today + timedelta(days=offset + (7 if m[1] == '下' or (not m[1] and offset <= 0) else 0))
+        extra = 14 if m[1] == '下下' else (7 if m[1] == '下' or (not m[1] and offset <= 0) else 0)
+        return today + timedelta(days=offset + extra)
     m = re.search(r'(?:(\d{4})[-年/])?(\d{1,2})[-月/](\d{1,2})', text)
     if m:
         try:
@@ -51,16 +52,31 @@ def collect(fields, text, key):
         fields['day'] = day.isoformat()
     elif day or re.search(r'周|星期|明天|后天|\d+[-月/]\d+', text):
         fields.pop('day', None)
+    clauses = [c.strip() for c in re.split(r'[，,。；;！!？?]+', text) if c.strip()] or [text]
     for k, pattern in [('flex', '换天|改天|其他日期|换日期'), ('company', '陪同|陪我|陪着'), ('remind', '提醒')]:
-        if re.search(pattern, text):
-            fields[k] = '否' if re.search('(?:不|别|无需|不用|不要|不想|不需要|不接受|不可以).{0,3}(?:'+pattern+')', text) else '是'
-    if re.search('(?:不|别|不用|不要|不必|无需|不需要)(?:再)?(?:通知|告诉|联系)', text):
+        for clause in clauses:
+            if re.search(pattern, clause):
+                fields[k] = '否' if re.search('(?:不|别|无需|不用|不要|不想|不需要|不接受|不可以).{0,3}(?:'+pattern+')', clause) else '是'
+    neg_fam = r'(?:不|别|不用|不要|不必|无需|不需要)(?:再)?(?:通知|告诉|联系|转告)'
+    pos_names, has_neg_fam, has_pos_fam = [], False, False
+    for clause in clauses:
+        if re.search(neg_fam, clause):
+            has_neg_fam = True
+        elif re.search('通知|告诉|联系|转告', clause):
+            has_pos_fam = True
+            pos_names.extend(n for n in ['女儿', '儿子'] if n in clause and n not in pos_names)
+    if has_pos_fam:
+        if len(pos_names) == 1:
+            fields['family'] = pos_names[0]
+        else:
+            fields.pop('family', None)
+    elif has_neg_fam:
         fields['family'] = '不通知'
-    elif key == 'family' or re.search('通知|告诉|联系|转告', text):
+    elif key == 'family':
         names = [n for n in ['女儿', '儿子'] if n in text]
         if len(names) == 1:
             fields['family'] = names[0]
-        elif text in ('不', '否', '不用', '不要'):
+        elif text in ('不', '否', '不用', '不要', '不通知'):
             fields['family'] = '不通知'
         else:
             fields.pop('family', None)
@@ -229,6 +245,11 @@ def step(s, action, text, fail=False):
         s.update(stage='edit', origin=stage)
         return
     f = s['fields']
+    if action == 'change_day' and stage == 'slot':
+        s['history'].append(f.copy())
+        f.pop('day', None)
+        advance(s)
+        return
     if action == 'change' and stage == 'edit' and text in QUESTIONS:
         s['history'].append(f.copy())
         f.pop(text, None)
